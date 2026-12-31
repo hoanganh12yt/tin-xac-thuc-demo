@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TinXácThực - Nền tảng Thông tin Chính thống</title>
+    <!-- Tải Tailwind CSS qua CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Font Inter hỗ trợ tiếng Việt đẹp mắt -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5; /* Nền xám đặc trưng phong cách mạng xã hội */
+        }
+
+        /* Tùy chỉnh Tooltip cho huy hiệu Tích xanh */
+        .verified-tooltip {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            cursor: help;
+        }
+
+        .verified-tooltip .tooltip-text {
+            visibility: hidden;
+            opacity: 0;
+            width: 240px;
+            background-color: #0f172a; /* Slate 900 */
+            color: #ffffff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1.4;
+            position: absolute;
+            z-index: 50;
+            bottom: 135%;
+            left: 50%;
+            transform: translateX(-50%) translateY(4px);
+            transition: all 0.2s ease;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+            pointer-events: none;
+        }
+
+        .verified-tooltip .tooltip-text::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #0f172a transparent transparent transparent;
+        }
+
+        .verified-tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Hiệu ứng xuất hiện mượt mà cho bài viết mới */
+        @keyframes slideDownFade {
+            from {
+                opacity: 0;
+                transform: translateY(-12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-new-post {
+            animation: slideDownFade 0.35s ease-out forwards;
+        }
+
+        /* Hiệu ứng tia quét camera mô phỏng chụp CCCD / Hộ chiếu */
+        @keyframes scanLine {
+            0% { top: 6%; }
+            50% { top: 90%; }
+            100% { top: 6%; }
+        }
+        .camera-scan-line {
+            animation: scanLine 2.1s ease-in-out infinite;
+        }
+
+        /* Tùy chỉnh thanh cuộn tinh tế */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- 1. THANH ĐIỀU HƯỚNG (NAVBAR PHONG CÁCH MẠNG XÃ HỘI HIỆN ĐẠI) -->
+    <header class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5">
+            <div class="flex justify-between items-center h-14 gap-2">
+                <!-- Logo & Ô tìm kiếm bên trái -->
+                <div class="flex items-center gap-2.5 flex-1 max-w-xs sm:max-w-sm">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shadow-sm flex-shrink-0 cursor-pointer" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z"></path>
+                        </svg>
+                    </div>
+                    <div class="relative flex-1 group">
+                        <svg class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 group-focus-within:text-blue-600 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"></path>
+                        </svg>
+                        <input id="searchInput" type="text" placeholder="Tìm trên TinXácThực..." 
+                               class="w-full bg-[#f0f2f5] hover:bg-slate-200/70 focus:bg-white text-sm text-slate-800 placeholder-slate-500 pl-9 pr-3 py-2 rounded-full border border-transparent focus:border-blue-500 focus:outline-none transition-all">
+                    </div>
+                </div>
+
+                <!-- Các tab điều hướng ở giữa (giống phong cách Facebook) -->
+                <div class="hidden md:flex items-center h-full gap-1">
+                    <button onclick="setActiveNav(document.querySelector('.nav-item'), 'Tất cả tin tức')" title="Trang chủ"
+                            class="h-full px-8 border-b-[3px] border-blue-600 text-blue-600 flex items-center justify-center transition-colors">
+                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z"/>
+                            <path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z"/>
+                        </svg>
+                    </button>
+                    <button onclick="filterBySearch('Thời sự')" title="Tin thời sự"
+                            class="h-full px-8 border-b-[3px] border-transparent text-slate-500 hover:bg-slate-100 rounded-lg my-1 flex items-center justify-center transition-colors">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 01-2.25 2.25M16.5 7.5V18a2.25 2.25 0 002.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 002.25 2.25h13.5M6 7.5h3v3H6v-3z"></path>
+                        </svg>
+                    </button>
+                    <button onclick="showToast('Đang hiển thị các tài khoản đã xác minh qua dịch vụ Mass')" title="Cộng đồng xác thực"
+                            class="h-full px-8 border-b-[3px] border-transparent text-slate-500 hover:bg-slate-100 rounded-lg my-1 flex items-center justify-center transition-colors">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Nút hành động bên phải -->
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <button onclick="focusPostComposer()" title="Tạo bài viết"
+                            class="w-10 h-10 rounded-full bg-[#e4e6eb] hover:bg-slate-300/80 text-slate-800 flex items-center justify-center transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"></path>
+                        </svg>
+                    </button>
+                    <button id="notifBtn" title="Thông báo" onclick="showToast('Bạn có 3 thông báo mới từ các tài khoản đã xác thực!')" 
+                            class="relative w-10 h-10 rounded-full bg-[#e4e6eb] hover:bg-slate-300/80 text-slate-800 flex items-center justify-center transition-colors">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                            <path fill-rule="evenodd" d="M5.25 9a6.75 6.75 0 0113.5 0v.75c0 2.123.8 4.057 2.118 5.52a.75.75 0 01-.297 1.206c-1.544.57-3.16.99-4.831 1.243a3.75 3.75 0 11-7.48 0 24.585 24.585 0 01-4.831-1.244.75.75 0 01-.298-1.205A8.217 8.217 0 005.25 9.75V9zm4.502 8.9a2.25 2.25 0 104.496 0 25.057 25.057 0 01-4.496 0z" clip-rule="evenodd"/>
+                        </svg>
+                        <span class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-red-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center ring-2 ring-white">3</span>
+                    </button>
+                    <img id="headerAvatar" onclick="openProfileModal(currentUser.name)" src="https://placehold.co/40x40/1d4ed8/ffffff?text=HA" alt="Hoàng Anh"
+                         class="w-10 h-10 rounded-full object-cover cursor-pointer ring-2 ring-transparent hover:ring-blue-500 transition-all">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- NỘI DUNG CHÍNH (3 CỘT RESPONSIVE) -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-1">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- 2. CỘT BÊN TRÁI (SIDEBAR) -->
+            <aside class="lg:col-span-3 space-y-5 lg:sticky lg:top-22">
+                <!-- Thẻ thông tin người dùng hiện tại -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="h-16 bg-gradient-to-r from-blue-600 to-sky-500"></div>
+                    <div class="px-5 pb-5 -mt-8">
+                        <div class="flex justify-between items-end mb-3">
+                            <img id="sidebarAvatar" src="https://placehold.co/80x80/1d4ed8/ffffff?text=HA" 
+                                 onerror="this.src='https://placehold.co/80x80/1d4ed8/ffffff?text=HA'"
+                                 alt="Hoàng Anh" 
+                                 class="w-16 h-16 rounded-2xl object-cover ring-4 ring-white shadow-sm">
+                            <span id="sidebarVerifyBadge" class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
+                                Đã xác minh
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <h2 id="sidebarName" onclick="openProfileModal(currentUser.name)" class="font-bold text-slate-900 text-base cursor-pointer hover:underline hover:text-blue-600 transition-colors">Hoàng Anh</h2>
+                            <span id="sidebarVerifiedTooltip" class="verified-tooltip" title="Người này đã dùng dịch vụ Mass đã xác minh">
+                                <svg class="w-4 h-4 text-blue-500" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/>
+                                </svg>
+                                <span class="tooltip-text">Người này đã dùng dịch vụ Mass đã xác minh</span>
+                            </span>
+                        </div>
+                        <p id="sidebarHandle" class="text-xs text-slate-500 mt-0.5">@Massgrdev_1414 • Tran Luu Hoang Anh</p>
+                        <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-100 text-center">
+                            <div>
+                                <div id="sidebarPostsCount" class="font-bold text-slate-900 text-sm">128</div>
+                                <div class="text-[11px] text-slate-500">Tin đã đăng</div>
+                            </div>
+                            <div>
+                                <div id="sidebarFollowersCount" class="font-bold text-slate-900 text-sm">14.2K</div>
+                                <div class="text-[11px] text-slate-500">Người theo dõi</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Menu điều hướng -->
+                <nav class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-2.5 flex lg:flex-col gap-1 overflow-x-auto">
+                    <button onclick="setActiveNav(this, 'Tất cả tin tức')" class="nav-item active flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-blue-700 bg-blue-50 transition-colors whitespace-nowrap">
+                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"></path>
+                        </svg>
+                        Trang chủ
+                    </button>
+                    <button onclick="setActiveNav(this, 'Chỉ hiển thị tin đã xác thực')" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap">
+                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        Tin đã xác thực
+                    </button>
+                    <button onclick="setActiveNav(this, 'Danh sách tài khoản đang theo dõi')" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap">
+                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"></path>
+                        </svg>
+                        Đang theo dõi
+                    </button>
+                    <button onclick="setActiveNav(this, 'Mở trang cài đặt tài khoản')" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap">
+                        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                        Cài đặt
+                    </button>
+                </nav>
+            </aside>
+
+            <!-- 3. CỘT Ở GIỮA (FEED) -->
+            <section class="lg:col-span-6 space-y-4">
+                <!-- Form đăng bài viết mới (phong cách Facebook gọn gàng) -->
+                <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-3.5 sm:p-4">
+                    <div class="flex items-start gap-2.5">
+                        <img id="composerAvatar" onclick="openProfileModal(currentUser.name)" src="https://placehold.co/48x48/1d4ed8/ffffff?text=HA" 
+                             alt="Hoàng Anh" 
+                             class="w-10 h-10 rounded-full object-cover flex-shrink-0 cursor-pointer">
+                        <div class="flex-1">
+                            <textarea id="postContent" rows="2" placeholder="Hoàng Anh ơi, bạn đang có thông tin xác thực gì muốn chia sẻ?" 
+                                      class="w-full text-sm sm:text-[15px] text-slate-800 placeholder-slate-500 resize-none focus:outline-none bg-[#f0f2f5] hover:bg-slate-200/60 focus:bg-slate-100 rounded-2xl px-4 py-2.5 transition-colors"></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-3 mt-3 border-t border-slate-200/80">
+                        <div class="flex items-center gap-1 sm:gap-2">
+                            <select id="postTopic" class="text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg px-2.5 py-1.5 focus:outline-none cursor-pointer">
+                                <option value="Thời sự"># Thời sự</option>
+                                <option value="Công nghệ"># Công nghệ</option>
+                                <option value="Kinh tế"># Kinh tế</option>
+                                <option value="Y tế & Sức khỏe"># Y tế & Sức khỏe</option>
+                                <option value="Cảnh báo lừa đảo"># Cảnh báo lừa đảo</option>
+                            </select>
+                            <button onclick="showToast('Tính năng đính kèm ảnh/video đang được thử nghiệm!')" class="hidden sm:flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-colors">
+                                <svg class="w-4 h-4 text-emerald-500" fill="currentColor" viewBox="0 0 24 24">
+                                    <path fill-rule="evenodd" d="M1.5 6a2.25 2.25 0 012.25-2.25h16.5A2.25 2.25 0 0122.5 6v12a2.25 2.25 0 01-2.25 2.25H3.75A2.25 2.25 0 011.5 18V6zM3 16.06V18c0 .414.336.75.75.75h16.5A.75.75 0 0021 18v-1.94l-2.69-2.689a1.5 1.5 0 00-2.12 0l-.88.879.97.97a.75.75 0 11-1.06 1.06l-5.16-5.159a1.5 1.5 0 00-2.12 0L3 16.061zm10.125-7.81a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0z" clip-rule="evenodd"/>
+                                </svg>
+                                <span>Ảnh/Video</span>
+                            </button>
+                        </div>
+
+                        <!-- Nút Đăng bài -->
+                        <button onclick="createNewPost()" 
+                                class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-sm font-semibold px-5 py-1.5 rounded-lg shadow-sm transition-all flex items-center gap-1.5">
+                            <span>Đăng bài</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Danh sách bài viết (Feed Container) -->
+                <div id="feedContainer" class="space-y-4">
+                    <!-- Các bài viết mẫu sẽ được JavaScript render vào đây -->
+                </div>
+            </section>
+
+            <!-- 4. CỘT BÊN PHẢI (RIGHT SIDEBAR) -->
+            <aside class="lg:col-span-3 space-y-5 lg:sticky lg:top-22">
+                <!-- Danh sách Chủ đề nổi bật (Trending) -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+                    <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2 mb-4">
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941"></path>
+                        </svg>
+                        Chủ đề nổi bật
+                    </h3>
+                    <div class="space-y-3.5">
+                        <div class="group cursor-pointer" onclick="filterBySearch('AI')">
+                            <div class="text-[11px] font-medium text-slate-400">Công nghệ • Nổi bật</div>
+                            <div class="text-sm font-bold text-slate-800 group-hover:text-blue-600 transition-colors">#AnToanAI2026</div>
+                            <div class="text-xs text-slate-500">12.4K tin xác thực</div>
+                        </div>
+                        <div class="group cursor-pointer" onclick="filterBySearch('lừa đảo')">
+                            <div class="text-[11px] font-medium text-slate-400">Cảnh báo • Toàn quốc</div>
+                            <div class="text-sm font-bold text-slate-800 group-hover:text-blue-600 transition-colors">#CanhBaoLuaDao</div>
+                            <div class="text-xs text-slate-500">8.9K tin xác thực</div>
+                        </div>
+                        <div class="group cursor-pointer" onclick="filterBySearch('Kinh tế')">
+                            <div class="text-[11px] font-medium text-slate-400">Kinh tế • Tài chính</div>
+                            <div class="text-sm font-bold text-slate-800 group-hover:text-blue-600 transition-colors">#TangTruongXanh</div>
+                            <div class="text-xs text-slate-500">5.2K tin xác thực</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Danh sách Tài khoản chính thức gợi ý -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+                    <h3 class="font-bold text-slate-900 text-sm mb-4">Tài khoản chính thức gợi ý</h3>
+                    <div id="suggestedAccounts" class="space-y-4">
+                        <!-- Render bằng JS -->
+                    </div>
+                </div>
+
+                <!-- Bảng thông tin: Hệ thống Tích xanh là gì? -->
+                <div class="bg-gradient-to-br from-blue-50 to-sky-50 rounded-2xl border border-blue-100 p-5">
+                    <div class="flex items-center gap-2 mb-2.5">
+                        <svg class="w-5 h-5 text-blue-600 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/>
+                        </svg>
+                        <h3 class="font-bold text-slate-900 text-sm">Hệ thống Tích xanh là gì?</h3>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                        Huy hiệu <strong>Tích xanh</strong> xác nhận tài khoản thuộc sở hữu của cơ quan nhà nước, tổ chức báo chí, chuyên gia hoặc cá nhân có tầm ảnh hưởng đã qua quy trình định danh nghiêm ngặt.
+                    </p>
+                    <ul class="text-xs text-slate-700 space-y-1.5">
+                        <li class="flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+                            Nguồn tin minh bạch, chịu trách nhiệm
+                        </li>
+                        <li class="flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+                            Hạn chế tối đa tin giả & mạo danh
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Footer nhỏ -->
+                <p class="text-[11px] text-slate-400 text-center px-2">
+                    © 2026 TinXácThực • Nền tảng thông tin minh bạch
+                </p>
+            </aside>
+        </div>
+    </main>
+
+    <!-- TOAST THÔNG BÁO (THAY THẾ ALERT) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5">
+            <svg class="w-5 h-5 text-blue-400 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <span id="toastMessage">Đã thực hiện thành công!</span>
+        </div>
+    </div>
+
+    <!-- MODAL THÔNG BÁO CHÀO MỪNG KHI MỞ ỨNG DỤNG (ẨN MẶC ĐỊNH, HIỆN SAU 5 GIÂY) -->
+    <div id="welcomeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" onclick="closeWelcomeModal()">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden transform transition-all" onclick="event.stopPropagation()">
+            <div class="bg-gradient-to-r from-blue-600 to-sky-500 px-6 py-5 text-white text-center relative">
+                <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm mx-auto flex items-center justify-center mb-3">
+                    <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-lg font-extrabold tracking-tight">Thông báo</h3>
+            </div>
+            <div class="p-6 text-center space-y-4">
+                <p class="text-sm text-slate-700 leading-relaxed">
+                    Đây là ứng dụng đang phát triển nên có gì ủng hộ qua Zalo nhé!
+                </p>
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 flex items-center justify-between gap-2">
+                    <div class="text-left">
+                        <div class="text-[11px] font-semibold text-blue-600 uppercase tracking-wide">Zalo</div>
+                        <div class="text-base font-extrabold text-slate-900 select-all">0702273413</div>
+                    </div>
+                    <button onclick="copyZalo()" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-all shadow-sm">
+                        Sao chép
+                    </button>
+                </div>
+                <button onclick="closeWelcomeModal()" class="w-full bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-sm font-semibold py-2.5 rounded-xl transition-all">
+                    Đã hiểu, vào trang
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POP-UP ĐỒNG Ý ĐIỀU KHOẢN CỦA HOANG ANH STUDIO -->
+    <div id="termsModal" class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden transform transition-all" onclick="event.stopPropagation()">
+            <div class="bg-gradient-to-r from-slate-900 to-slate-800 px-6 py-5 text-white">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-blue-600/90 flex items-center justify-center flex-shrink-0 shadow-sm">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold tracking-tight">Điều khoản sử dụng</h3>
+                        <p class="text-xs text-slate-300">Hoang Anh Studio</p>
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs sm:text-sm text-slate-700 leading-relaxed space-y-2 max-h-48 overflow-y-auto">
+                    <p>Chào mừng bạn đến với nền tảng thử nghiệm được phát triển bởi <strong>Hoang Anh Studio</strong>.</p>
+                    <p>Bằng việc tiếp tục sử dụng ứng dụng, bạn đồng ý tuân thủ các điều khoản cơ bản sau:</p>
+                    <ul class="list-disc list-inside space-y-1 text-slate-600">
+                        <li>Không đăng tải nội dung sai sự thật hoặc vi phạm pháp luật.</li>
+                        <li>Tôn trọng cộng đồng và các tài khoản đã xác minh qua dịch vụ Mass.</li>
+                        <li>Ứng dụng đang trong giai đoạn phát triển, một số tính năng chỉ mang tính chất mô phỏng.</li>
+                    </ul>
+                </div>
+                <button onclick="acceptTerms()" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-semibold py-2.5 rounded-xl transition-all shadow-sm">
+                    Tôi đồng ý với điều khoản
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL XÁC MINH MASS (SAU KHI ĐỒNG Ý ĐIỀU KHOẢN) -->
+    <div id="massVerifyModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4" onclick="event.stopPropagation()">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden transform transition-all">
+            <div class="bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-5 text-white">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold tracking-tight">Xác minh Mass</h3>
+                        <p class="text-xs text-blue-100">Kích hoạt huy hiệu tích xanh cho trang cá nhân</p>
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-sm text-slate-700 leading-relaxed">
+                    Dịch vụ <strong>Xác minh Mass</strong> giúp định danh tài khoản chính thống, tăng độ tin cậy và hiển thị huy hiệu tích xanh trên mọi bài viết.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <button onclick="confirmMassVerify()" class="flex-1 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-semibold py-2.5 rounded-xl transition-all shadow-sm">
+                        Xác minh Mass ngay
+                    </button>
+                    <button onclick="skipMassVerify()" class="px-5 bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-700 text-sm font-semibold py-2.5 rounded-xl transition-all">
+                        Bỏ qua
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CẢNH BÁO MẤT UY TÍN KHI BỎ QUA XÁC MINH MASS -->
+    <div id="reputationWarningModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-900/75 backdrop-blur-sm p-4" onclick="event.stopPropagation()">
+        <div class="bg-white rounded-2xl shadow-2xl border border-amber-200 w-full max-w-md overflow-hidden transform transition-all">
+            <div class="bg-gradient-to-r from-amber-500 to-orange-600 px-6 py-5 text-white">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold tracking-tight">Cảnh báo mất uy tín</h3>
+                        <p class="text-xs text-amber-100">Chưa kích hoạt xác minh Mass</p>
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-950 leading-relaxed">
+                    Nếu bỏ qua Xác minh Mass, <strong>trang sẽ mất uy tín</strong>, giảm khả năng tiếp cận thông tin và không được gắn nhãn xác thực chính thức.
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <button onclick="backToMassVerify()" class="flex-1 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-semibold py-2.5 rounded-xl transition-all shadow-sm">
+                        Quay lại xác minh Mass
+                    </button>
+                    <button onclick="proceedAfterWarning()" class="px-4 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-sm font-semibold py-2.5 rounded-xl transition-all">
+                        Vẫn tiếp tục
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ĐĂNG KÝ TÀI KHOẢN BẰNG EMAIL & MÃ PIN 6 SỐ -->
+    <div id="registerModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden transform transition-all" onclick="event.stopPropagation()">
+            <div class="bg-gradient-to-r from-blue-600 to-sky-500 px-6 py-5 text-white">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold tracking-tight">Đăng ký tài khoản mới</h3>
+                        <p class="text-xs text-blue-100">Xác thực bằng Email & mã PIN 6 số</p>
+                    </div>
+                </div>
+            </div>
+            <form id="registerForm" onsubmit="submitRegistration(event)" class="p-6 space-y-4">
+                <div>
+                    <label for="regName" class="block text-xs font-semibold text-slate-700 mb-1.5">Tên hiển thị trang cá nhân</label>
+                    <input id="regName" type="text" required placeholder="Ví dụ: Minh Khôi"
+                           class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none transition-all">
+                </div>
+                <div>
+                    <label for="regEmail" class="block text-xs font-semibold text-slate-700 mb-1.5">Địa chỉ Email</label>
+                    <input id="regEmail" type="email" required placeholder="ban@example.com"
+                           class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none transition-all">
+                </div>
+                <div>
+                    <label for="regPin" class="block text-xs font-semibold text-slate-700 mb-1.5">Mã PIN bảo mật (6 chữ số)</label>
+                    <input id="regPin" type="password" inputmode="numeric" pattern="\d{6}" maxlength="6" required placeholder="••••••"
+                           oninput="this.value = this.value.replace(/\D/g, '').slice(0, 6)"
+                           class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white rounded-xl px-3.5 py-2.5 text-base font-bold tracking-[0.5em] text-center text-slate-900 focus:outline-none transition-all">
+                    <p id="regError" class="text-xs text-red-600 font-medium mt-1.5 hidden"></p>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-semibold py-2.5 rounded-xl transition-all shadow-sm">
+                    Hoàn tất đăng ký
+                </button>
+                <button type="button" onclick="skipRegistration()" class="w-full bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-700 text-sm font-semibold py-2.5 rounded-xl transition-all">
+                    Bỏ qua
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL XÁC MINH PROFILE MỚI: NGÀY SINH & RECAPTCHA -->
+    <div id="verifyModal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-slate-900/75 backdrop-blur-sm p-4" onclick="event.stopPropagation()">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden transform transition-all">
+            <div class="bg-gradient-to-r from-indigo-600 to-blue-600 px-6 py-5 text-white">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold tracking-tight">Xác minh Profile mới</h3>
+                        <p class="text-xs text-blue-100">Xác nhận Ngày sinh & reCAPTCHA chống Bot</p>
+                    </div>
+                </div>
+            </div>
+            <form id="verifyForm" onsubmit="submitVerification(event)" class="p-6 space-y-4">
+                <div>
+                    <label for="verifyDob" class="block text-xs font-semibold text-slate-700 mb-1.5">Ngày sinh của bạn</label>
+                    <input id="verifyDob" type="date" required max="2026-12-31"
+                           class="w-full bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none transition-all">
+                </div>
+
+                <!-- Khung reCAPTCHA mô phỏng xác minh không phải Bot -->
+                <div class="bg-slate-50 border border-slate-300 rounded-xl p-3.5 flex items-center justify-between gap-3">
+                    <label for="recaptchaCheckbox" class="flex items-center gap-3 cursor-pointer select-none flex-1">
+                        <input id="recaptchaCheckbox" type="checkbox"
+                               onchange="handleRecaptchaChange(this.checked)"
+                               class="w-5 h-5 rounded border-slate-400 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                        <span class="text-sm font-medium text-slate-800">Tôi không phải là Bot</span>
+                    </label>
+                    <div class="text-right flex-shrink-0">
+                        <div class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-blue-50 border border-blue-200 text-blue-600">
+                            <svg id="recaptchaSpinner" class="w-4 h-4 animate-spin hidden" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                            </svg>
+                            <svg id="recaptchaShield" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <div class="text-[10px] font-bold text-slate-500 leading-tight mt-0.5">reCAPTCHA</div>
+                        <div class="text-[9px] text-slate-400 leading-none">Bảo mật • Điều khoản</div>
+                    </div>
+                </div>
+
+                <p id="verifyError" class="text-xs text-red-600 font-medium hidden"></p>
+
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-semibold py-2.5 rounded-xl transition-all shadow-sm">
+                    Xác minh & mở trang cá nhân
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL BẢNG THÔNG TIN NGƯỜI DÙNG -->
+    <div id="profileModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4" onclick="closeProfileModal()">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden transform transition-all" onclick="event.stopPropagation()">
+            <!-- Ảnh bìa -->
+            <div id="modalBanner" class="h-24 bg-gradient-to-r from-blue-600 to-sky-500 relative">
+                <button onclick="closeProfileModal()" aria-label="Đóng" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 text-white flex items-center justify-center transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <!-- Nội dung thông tin -->
+            <div class="px-6 pb-6 -mt-10 relative">
+                <div class="flex justify-between items-end mb-3">
+                    <img id="modalAvatar" src="" alt="Avatar" class="w-20 h-20 rounded-2xl object-cover ring-4 ring-white shadow-md bg-white">
+                    <div id="modalFollowContainer"></div>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <h3 id="modalName" class="text-lg font-extrabold text-slate-900"></h3>
+                    <span id="modalVerifiedTooltip" class="verified-tooltip" title="Người này đã dùng dịch vụ Mass đã xác minh">
+                        <svg class="w-5 h-5 text-blue-500 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/>
+                        </svg>
+                        <span class="tooltip-text">Người này đã dùng dịch vụ Mass đã xác minh</span>
+                    </span>
+                </div>
+                <p id="modalHandle" class="text-xs text-slate-500 font-medium mt-0.5"></p>
+                <div id="modalMassBadgeBox" class="mt-2.5">
+                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
+                        <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        Đã xác minh qua dịch vụ Mass
+                    </span>
+                </div>
+                <div id="modalVerifyActionBox" class="mt-3 hidden">
+                    <button onclick="openProfileBoostModal()" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-xs font-semibold py-2.5 px-4 rounded-xl transition-all shadow-sm flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span>Xác minh</span>
+                    </button>
+                </div>
+                <p id="modalBio" class="text-sm text-slate-700 leading-relaxed mt-3"></p>
+                <p id="modalJoined" class="text-xs text-slate-400 mt-3 flex items-center gap-1.5"></p>
+                <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100 text-center">
+                    <div>
+                        <div id="modalPosts" class="font-bold text-slate-900 text-sm"></div>
+                        <div class="text-[11px] text-slate-500">Số bài viết</div>
+                    </div>
+                    <div>
+                        <div id="modalFollowers" class="font-bold text-slate-900 text-sm"></div>
+                        <div class="text-[11px] text-slate-500">Người theo dõi</div>
+                    </div>
+                    <div>
+                        <div id="modalFollowing" class="font-bold text-slate-900 text-sm"></div>
+                        <div class="text-[11px] text-slate-500">Đang theo dõi</div>
+                    </div>
+                </div>
+                <div id="modalBoostProgressBox" class="mt-3 pt-3 border-t border-slate-100 hidden">
+                    <div class="flex items-center justify-between text-[11px] font-semibold text-blue-700 mb-1">
+                        <span>Mức độ uy tín Profile</span>
+                        <span id="modalBoostPercent">+60%</span>
+                    </div>
+                    <div class="w-full h-2 bg-blue-100 rounded-full overflow-hidden">
+                        <div id="modalBoostBar" class="h-full bg-blue-600 rounded-full transition-all duration-500" style="width: 60%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL XÁC MINH TĂNG 60% TRÊN PROFILE -->
+    <div id="profileBoostModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4" onclick="closeProfileBoostModal()">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden transform transition-all" onclick="event.stopPropagation()">
+            <div class="bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-5 text-white text-center">
+                <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm mx-auto flex items-center justify-center mb-2.5">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941"></path>
+                    </svg>
+                </div>
+                <h3 class="text-base font-extrabold tracking-tight">Chọn phương thức xác minh</h3>
+                <p class="text-xs text-blue-100 mt-0.5">Xác minh bằng CCCD hoặc Hộ chiếu để tăng 60% uy tín</p>
+            </div>
+            <div class="p-6 space-y-4">
+                <!-- Bước 1: Chọn CCCD hoặc Hộ chiếu -->
+                <div id="docChoiceStep" class="space-y-3">
+                    <button onclick="startDocumentCapture('CCCD')"
+                            class="w-full text-left bg-slate-50 hover:bg-blue-50 border border-slate-200 hover:border-blue-400 rounded-xl p-4 transition-all flex items-center justify-between gap-3 group">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-xs flex-shrink-0">
+                                CCCD
+                            </div>
+                            <div>
+                                <div class="text-sm font-bold text-slate-900 group-hover:text-blue-700">Xác minh bằng CCCD</div>
+                                <div class="text-xs text-slate-500">Căn cước công dân gắn chip (mặt trước)</div>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold text-blue-600 bg-blue-100/80 px-2.5 py-1 rounded-full">+60%</span>
+                    </button>
+
+                    <button onclick="startDocumentCapture('Hộ chiếu')"
+                            class="w-full text-left bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-400 rounded-xl p-4 transition-all flex items-center justify-between gap-3 group">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-xs flex-shrink-0">
+                                HC
+                            </div>
+                            <div>
+                                <div class="text-sm font-bold text-slate-900 group-hover:text-indigo-700">Xác minh bằng Hộ chiếu</div>
+                                <div class="text-xs text-slate-500">Hộ chiếu quốc tế còn hiệu lực</div>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold text-indigo-600 bg-indigo-100/80 px-2.5 py-1 rounded-full">+60%</span>
+                    </button>
+
+                    <button onclick="closeProfileBoostModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold py-2.5 rounded-xl transition-all">
+                        Hủy
+                    </button>
+                </div>
+
+                <!-- Bước 2: Mô phỏng đang chụp CCCD / Hộ chiếu -->
+                <div id="docCaptureStep" class="hidden space-y-4">
+                    <div class="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-800 aspect-[16/10] flex items-center justify-center p-4">
+                        <!-- Khung giấy tờ mô phỏng -->
+                        <div class="w-full h-full border-2 border-dashed border-emerald-400/80 rounded-lg p-3.5 flex flex-col justify-between bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 relative">
+                            <div class="flex items-center justify-between text-[10px] font-mono text-emerald-300">
+                                <span id="captureDocLabel">ĐANG CHỤP CCCD</span>
+                                <span class="inline-flex items-center gap-1">
+                                    <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                                    CAM LIVE
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-3 my-auto">
+                                <div class="w-12 h-14 rounded-md bg-slate-700/80 border border-slate-500/60 flex items-center justify-center text-slate-300 text-[10px] font-semibold">
+                                    ẢNH
+                                </div>
+                                <div class="flex-1 space-y-1.5">
+                                    <div class="h-2.5 w-3/4 bg-slate-600/80 rounded"></div>
+                                    <div class="h-2 w-1/2 bg-slate-700/80 rounded"></div>
+                                    <div class="h-2 w-5/6 bg-slate-700/60 rounded"></div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                                <span>Căn chỉnh giấy tờ vào khung</span>
+                                <span id="captureProgressText">0%</span>
+                            </div>
+                        </div>
+                        <!-- Tia quét laser -->
+                        <div class="camera-scan-line absolute left-3 right-3 h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399]"></div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-xs font-semibold text-slate-700">
+                            <span id="captureStatusText">Đang khởi động camera...</span>
+                            <span class="text-blue-600">+60% Profile</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div id="captureProgressBar" class="h-full bg-blue-600 rounded-full transition-all duration-200" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <button onclick="cancelDocumentCapture()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2 rounded-xl transition-all">
+                        Hủy chụp
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DỮ LIỆU MẪU ---
+        const verifiedBadgeSVG = `
+            <span class="verified-tooltip" title="Người này đã dùng dịch vụ Mass đã xác minh">
+                <svg class="w-4 h-4 text-blue-500 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/>
+                </svg>
+                <span class="tooltip-text">Người này đã dùng dịch vụ Mass đã xác minh</span>
+            </span>
+        `;
+
+        // Dữ liệu hồ sơ chi tiết cho Modal
+        let currentUser = {
+            name: "Hoàng Anh",
+            handle: "@Massgrdev_1414",
+            email: "hoanganh@studio.vn",
+            avatar: "https://placehold.co/80x80/1d4ed8/ffffff?text=HA",
+            postsCount: "128",
+            followersCount: "14.2K",
+            massVerified: true,
+            boostPercent: 0
+        };
+
+        const userProfiles = {
+            "Hoàng Anh": {
+                name: "Hoàng Anh",
+                handle: "@Massgrdev_1414",
+                email: "hoanganh@studio.vn",
+                avatar: "https://placehold.co/80x80/1d4ed8/ffffff?text=HA",
+                banner: "from-blue-600 to-sky-500",
+                bio: "Nhà phát triển tại Hoang Anh Studio • Dịch vụ Mass đã xác minh.",
+                joined: "Tham gia từ tháng 1, 2024",
+                postsCount: "128",
+                followersCount: "14.2K",
+                followingCount: "210",
+                isSelf: true,
+                following: false,
+                boostPercent: 0
+            },
+            "VTV24": {
+                name: "VTV24",
+                handle: "@vtv24news",
+                avatar: "https://placehold.co/80x80/dc2626/ffffff?text=VTV24",
+                banner: "from-red-600 to-rose-500",
+                bio: "Trung tâm Sản xuất và Phát triển Nội dung Số - Đài Truyền hình Việt Nam.",
+                joined: "Tham gia từ tháng 3, 2022",
+                postsCount: "9.4K",
+                followersCount: "2.8M",
+                followingCount: "12",
+                following: true,
+                boostPercent: 0
+            },
+            "Trung tâm An toàn Thông tin Quốc gia": {
+                name: "Trung tâm An toàn Thông tin Quốc gia",
+                handle: "@antoanthongtin.gov",
+                avatar: "https://placehold.co/80x80/0284c7/ffffff?text=AT",
+                banner: "from-sky-600 to-cyan-500",
+                bio: "Cảnh báo mã độc, lừa đảo trực tuyến và bảo vệ không gian mạng.",
+                joined: "Tham gia từ tháng 6, 2022",
+                postsCount: "1.9K",
+                followersCount: "840K",
+                followingCount: "25",
+                following: false,
+                boostPercent: 0
+            },
+            "Bản tin Công nghệ 24h": {
+                name: "Bản tin Công nghệ 24h",
+                handle: "@congnghe24h.vn",
+                avatar: "https://placehold.co/80x80/2563eb/ffffff?text=CN",
+                banner: "from-blue-700 to-indigo-600",
+                bio: "Cập nhật xu hướng AI, phần mềm và chuyển đổi số.",
+                joined: "Tham gia từ tháng 9, 2023",
+                postsCount: "3.1K",
+                followersCount: "310K",
+                followingCount: "64",
+                following: false,
+                boostPercent: 0
+            },
+            "Diễn đàn Kinh tế Số": {
+                name: "Diễn đàn Kinh tế Số",
+                handle: "@kinhteso.org",
+                avatar: "https://placehold.co/80x80/0d9488/ffffff?text=KT",
+                banner: "from-teal-600 to-emerald-500",
+                bio: "Phân tích kinh tế số, tài chính và đổi mới sáng tạo.",
+                joined: "Tham gia từ tháng 11, 2023",
+                postsCount: "890",
+                followersCount: "125K",
+                followingCount: "40",
+                following: false,
+                boostPercent: 0
+            }
+        };
+
+        let docCaptureInterval = null;
+        let docCaptureTimeout = null;
+        let selectedVerifyDocType = "CCCD";
+
+        function resetProfileBoostModal() {
+            clearInterval(docCaptureInterval);
+            clearTimeout(docCaptureTimeout);
+            docCaptureInterval = null;
+            docCaptureTimeout = null;
+            const choiceStep = document.getElementById("docChoiceStep");
+            const captureStep = document.getElementById("docCaptureStep");
+            const bar = document.getElementById("captureProgressBar");
+            const pct = document.getElementById("captureProgressText");
+            if (choiceStep) choiceStep.classList.remove("hidden");
+            if (captureStep) captureStep.classList.add("hidden");
+            if (bar) bar.style.width = "0%";
+            if (pct) pct.textContent = "0%";
+        }
+
+        function openProfileBoostModal() {
+            resetProfileBoostModal();
+            const modal = document.getElementById("profileBoostModal");
+            if (modal) {
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+            }
+        }
+
+        function closeProfileBoostModal() {
+            resetProfileBoostModal();
+            const modal = document.getElementById("profileBoostModal");
+            if (modal) {
+                modal.classList.add("hidden");
+                modal.classList.remove("flex");
+            }
+        }
+
+        function cancelDocumentCapture() {
+            resetProfileBoostModal();
+            showToast("Đã hủy quá trình chụp giấy tờ.");
+        }
+
+        function startDocumentCapture(docType) {
+            selectedVerifyDocType = docType;
+            resetProfileBoostModal();
+
+            const choiceStep = document.getElementById("docChoiceStep");
+            const captureStep = document.getElementById("docCaptureStep");
+            const labelEl = document.getElementById("captureDocLabel");
+            const statusEl = document.getElementById("captureStatusText");
+            const barEl = document.getElementById("captureProgressBar");
+            const pctEl = document.getElementById("captureProgressText");
+
+            if (choiceStep) choiceStep.classList.add("hidden");
+            if (captureStep) captureStep.classList.remove("hidden");
+            if (labelEl) labelEl.textContent = `ĐANG CHỤP ${docType.toUpperCase()}`;
+            if (statusEl) statusEl.textContent = `Đang lấy nét và chụp ${docType}...`;
+
+            let progress = 0;
+            docCaptureInterval = setInterval(() => {
+                progress = Math.min(100, progress + 10);
+                if (barEl) barEl.style.width = `${progress}%`;
+                if (pctEl) pctEl.textContent = `${progress}%`;
+
+                if (progress === 40 && statusEl) {
+                    statusEl.textContent = `Đã khóa khung, đang chụp ${docType}...`;
+                } else if (progress === 80 && statusEl) {
+                    statusEl.textContent = `Đang kiểm tra tính hợp lệ của ${docType}...`;
+                }
+
+                if (progress >= 100) {
+                    clearInterval(docCaptureInterval);
+                    docCaptureInterval = null;
+                    if (statusEl) statusEl.textContent = `Chụp ${docType} thành công! Đang cập nhật +60%...`;
+                    docCaptureTimeout = setTimeout(() => {
+                        applyProfileBoost60();
+                    }, 550);
+                }
+            }, 240);
+        }
+
+        function applyProfileBoost60() {
+            const targetName = currentModalProfileName || currentUser.name;
+            const profile = getProfileData(targetName);
+            profile.boostPercent = (profile.boostPercent || 0) + 60;
+            profile.verifiedDocType = selectedVerifyDocType;
+
+            if (targetName === currentUser.name || targetName === "Hoàng Anh") {
+                currentUser.massVerified = true;
+                currentUser.boostPercent = profile.boostPercent;
+                currentUser.verifiedDocType = selectedVerifyDocType;
+                syncCurrentUserUI();
+            }
+
+            closeProfileBoostModal();
+            openProfileModal(targetName);
+            renderFeed(document.getElementById("searchInput").value);
+            showToast(`Đã chụp ${selectedVerifyDocType}, xác minh và tăng 60% trên Profile của ${targetName}!`);
+        }
+
+        let posts = [
+            {
+                id: 0,
+                author: "VTV24",
+                handle: "@vtv24news",
+                avatar: "https://placehold.co/48x48/dc2626/ffffff?text=VTV24",
+                time: "5 phút trước",
+                topic: "Thời sự",
+                content: "TIN NÓNG: Nhiều địa phương đồng loạt đẩy mạnh chuyển đổi số trong dịch vụ công trực tuyến, giúp người dân tiết kiệm tối đa thời gian khi làm thủ tục hành chính ngay trên điện thoại.",
+                likes: 1245,
+                liked: false,
+                commentsOpen: false,
+                comments: [
+                    { author: "Hoàng Anh", text: "Thông tin rất tích cực, hy vọng sớm đồng bộ toàn quốc!" }
+                ]
+            },
+            {
+                id: 1,
+                author: "Trung tâm An toàn Thông tin Quốc gia",
+                handle: "@antoanthongtin.gov",
+                avatar: "https://placehold.co/48x48/0284c7/ffffff?text=AT",
+                time: "15 phút trước",
+                topic: "Cảnh báo lừa đảo",
+                content: "CẢNH BÁO MỚI: Hiện đang xuất hiện thủ đoạn giả mạo tin nhắn từ ngân hàng yêu cầu cập nhật sinh trắc học qua đường link lạ. Người dân tuyệt đối không nhấn vào liên kết không rõ nguồn gốc và không cung cấp mã OTP cho bất kỳ ai.",
+                likes: 428,
+                liked: false,
+                commentsOpen: false,
+                comments: [
+                    { author: "Minh Quân", text: "Cảm ơn thông tin kịp thời từ trung tâm, mình sẽ nhắc người nhà." },
+                    { author: "Lan Hương", text: "Rất hữu ích! Mọi người nhớ chia sẻ để cảnh giác." }
+                ]
+            },
+            {
+                id: 2,
+                author: "Bản tin Công nghệ 24h",
+                handle: "@congnghe24h.vn",
+                avatar: "https://placehold.co/48x48/2563eb/ffffff?text=CN",
+                time: "2 giờ trước",
+                topic: "Công nghệ",
+                content: "Các tiêu chuẩn mới về gắn nhãn nội dung do AI tạo ra sẽ chính thức được áp dụng rộng rãi trên các nền tảng thông tin lớn trong năm 2026. Điều này giúp người dùng dễ dàng phân biệt ảnh, video thật và sản phẩm tổng hợp.",
+                likes: 215,
+                liked: false,
+                commentsOpen: false,
+                comments: [
+                    { author: "Đức Anh", text: "Cần thiết lắm, giờ AI làm video thật đến mức khó phân biệt." }
+                ]
+            },
+            {
+                id: 3,
+                author: "Diễn đàn Kinh tế Số",
+                handle: "@kinhteso.org",
+                avatar: "https://placehold.co/48x48/0d9488/ffffff?text=KT",
+                time: "5 giờ trước",
+                topic: "Kinh tế",
+                content: "Báo cáo quý IV ghi nhận thanh toán không dùng tiền mặt tại Việt Nam tăng trưởng mạnh mẽ ở cả khu vực nông thôn và đô thị. Tỷ lệ doanh nghiệp nhỏ chuyển đổi số đạt mức cao nhất trong 5 năm qua.",
+                likes: 189,
+                liked: false,
+                commentsOpen: false,
+                comments: []
+            }
+        ];
+
+        let suggestedUsers = [
+            { id: 100, name: "VTV24", handle: "@vtv24news", avatar: "https://placehold.co/40x40/dc2626/ffffff?text=VTV24", following: true },
+            { id: 101, name: "Cổng Thông tin Y tế", handle: "@ytetructuyen", avatar: "https://placehold.co/40x40/dc2626/ffffff?text=YT", following: false },
+            { id: 102, name: "Báo Thời tiết Việt Nam", handle: "@thoitietvn", avatar: "https://placehold.co/40x40/0ea5e9/ffffff?text=TT", following: true },
+            { id: 103, name: "Tạp chí Khoa học", handle: "@khoahoc.vn", avatar: "https://placehold.co/40x40/4f46e5/ffffff?text=KH", following: false }
+        ];
+
+        // --- HÀM RENDER BÀI VIẾT ---
+        function renderFeed(filterText = "") {
+            const container = document.getElementById("feedContainer");
+            const keyword = filterText.trim().toLowerCase();
+
+            const filteredPosts = posts.filter(p => 
+                p.content.toLowerCase().includes(keyword) || 
+                p.author.toLowerCase().includes(keyword) || 
+                p.topic.toLowerCase().includes(keyword)
+            );
+
+            if (filteredPosts.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+                        <p class="text-slate-500 text-sm">Không tìm thấy thông tin phù hợp với từ khóa "<strong>${filterText}</strong>".</p>
+                        <button onclick="document.getElementById('searchInput').value=''; renderFeed();" class="mt-3 text-sm font-semibold text-blue-600 hover:underline">Xem tất cả bài viết</button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filteredPosts.map(post => `
+                <article class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 transition-all ${post.isNew ? 'animate-new-post ring-2 ring-blue-100' : ''}">
+                    <!-- Header bài viết -->
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <img onclick="openProfileModal('${post.author}')" src="${post.avatar}" alt="${post.author}" class="w-10 h-10 rounded-full object-cover flex-shrink-0 cursor-pointer">
+                            <div>
+                                <div class="flex items-center gap-1 flex-wrap">
+                                    <h3 onclick="openProfileModal('${post.author}')" class="font-bold text-slate-900 text-sm cursor-pointer hover:underline hover:text-blue-600 transition-colors">${post.author}</h3>
+                                    ${isUserVerified(post.author) ? verifiedBadgeSVG : ''}
+                                </div>
+                                <div class="text-[11px] text-slate-500 flex items-center gap-1">
+                                    <span>${post.time}</span>
+                                    <span>•</span>
+                                    <span title="Công khai">🌐</span>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100 whitespace-nowrap">
+                            # ${post.topic}
+                        </span>
+                    </div>
+
+                    <!-- Nội dung bài viết -->
+                    <p class="mt-3 text-sm sm:text-[15px] text-slate-800 leading-relaxed whitespace-pre-line">${post.content}</p>
+
+                    <!-- Thanh số lượng tương tác -->
+                    <div class="mt-3 flex items-center justify-between text-xs text-slate-500 pb-2 border-b border-slate-100">
+                        <div class="flex items-center gap-1">
+                            <span class="w-4 h-4 rounded-full bg-blue-600 text-white inline-flex items-center justify-center text-[9px]">👍</span>
+                            <span>${post.likes}</span>
+                        </div>
+                        <div>${post.comments.length} bình luận</div>
+                    </div>
+
+                    <!-- Thanh tương tác (Thích, Bình luận, Chia sẻ kiểu chia đều 3 cột) -->
+                    <div class="mt-1 grid grid-cols-3 gap-1 text-slate-600">
+                        <button onclick="toggleLike(${post.id})" 
+                                class="flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors ${post.liked ? 'text-blue-600 bg-blue-50/70' : 'hover:bg-slate-100'}">
+                            <svg class="w-4 h-4 ${post.liked ? 'fill-blue-600' : 'fill-none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.633 10.5c.806 0 1.533-.446 2.031-1.08a9.041 9.041 0 012.861-2.4c.723-.384 1.35-.956 1.653-1.715a4.498 4.498 0 00.322-1.672V3a.75.75 0 01.75-.75A2.25 2.25 0 0116.5 4.5c0 1.152-.26 2.243-.723 3.218-.266.558.107 1.282.725 1.282h3.126c1.026 0 1.945.694 2.054 1.715.045.422.068.85.068 1.285a11.95 11.95 0 01-2.649 7.521c-.388.482-.987.729-1.605.729H13.48c-.483 0-.964-.078-1.423-.23l-3.114-1.04a4.501 4.501 0 00-1.423-.23H5.904M14.25 9h2.25M5.904 18.75c.083.205.173.405.27.602.197.4-.078.898-.523.898h-.908c-.889 0-1.713-.518-1.972-1.368a12 12 0 01-.521-3.507c0-1.553.295-3.036.831-4.398C3.387 10.203 4.167 9.75 5 9.75h1.053c.472 0 .745.556.5.96a8.958 8.958 0 00-1.302 4.665c0 1.194.232 2.333.654 3.375z"></path>
+                            </svg>
+                            <span>Thích</span>
+                        </button>
+
+                        <button onclick="toggleComments(${post.id})" 
+                                class="flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold hover:bg-slate-100 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 20.25c4.97 0 9-3.694 9-8.25s-4.03-8.25-9-8.25S3 7.444 3 12c0 2.104.859 4.023 2.273 5.48.432.447.74 1.04.586 1.641a4.483 4.483 0 01-.923 1.785A5.969 5.969 0 006 21c1.282 0 2.47-.402 3.445-1.087.81.22 1.668.337 2.555.337z"></path>
+                            </svg>
+                            <span>Bình luận</span>
+                        </button>
+
+                        <button onclick="sharePost(${post.id})" 
+                                class="flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold hover:bg-slate-100 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z"></path>
+                            </svg>
+                            <span>Chia sẻ</span>
+                        </button>
+                    </div>
+
+                    <!-- Khu vực bình luận -->
+                    ${post.commentsOpen ? `
+                        <div class="mt-3 pt-3 border-t border-slate-100 space-y-3">
+                            <!-- Danh sách bình luận hiện có -->
+                            <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                                ${post.comments.length === 0 ? `<p class="text-xs text-slate-400 italic">Chưa có bình luận nào. Hãy là người đầu tiên!</p>` : 
+                                post.comments.map(c => `
+                                    <div class="bg-slate-50 rounded-xl px-3 py-2 text-xs">
+                                        <span onclick="openProfileModal('${c.author}')" class="font-bold text-slate-800 cursor-pointer hover:underline hover:text-blue-600 transition-colors">${c.author}:</span>
+                                        <span class="text-slate-600 ml-1">${c.text}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <!-- Ô nhập bình luận mới -->
+                            <div class="flex gap-2">
+                                <input id="commentInput-${post.id}" type="text" placeholder="Viết bình luận xác thực..." 
+                                       onkeypress="if(event.key==='Enter') addComment(${post.id})"
+                                       class="flex-1 bg-slate-100 text-xs px-3 py-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:bg-white border border-transparent focus:border-blue-400">
+                                <button onclick="addComment(${post.id})" 
+                                        class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition-colors">
+                                    Gửi
+                                </button>
+                            </div>
+                        </div>
+                    ` : ''}
+                </article>
+            `).join('');
+        }
+
+        // --- HÀM RENDER TÀI KHOẢN GỢI Ý ---
+        function renderSuggestedAccounts() {
+            const container = document.getElementById("suggestedAccounts");
+            container.innerHTML = suggestedUsers.map(user => `
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <img src="${user.avatar}" alt="${user.name}" class="w-9 h-9 rounded-xl object-cover flex-shrink-0">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1">
+                                <span onclick="openProfileModal('${user.name}')" class="text-xs font-bold text-slate-900 truncate cursor-pointer hover:underline hover:text-blue-600 transition-colors">${user.name}</span>
+                                ${verifiedBadgeSVG}
+                            </div>
+                            <p class="text-[11px] text-slate-500 truncate">${user.handle}</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleFollow(${user.id})" 
+                            class="text-xs font-semibold px-3 py-1.5 rounded-full transition-all flex-shrink-0 ${user.following ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-blue-600 text-white hover:bg-blue-700'}">
+                        ${user.following ? 'Đang theo dõi' : 'Theo dõi'}
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // --- CÁC HÀM TƯƠNG TÁC ---
+        function createNewPost() {
+            const contentEl = document.getElementById("postContent");
+            const topicEl = document.getElementById("postTopic");
+            const content = contentEl.value.trim();
+
+            if (!content) {
+                showToast("Vui lòng nhập nội dung bài viết trước khi đăng!");
+                contentEl.focus();
+                return;
+            }
+
+            const newPost = {
+                id: Date.now(),
+                author: currentUser.name,
+                handle: currentUser.handle,
+                avatar: currentUser.avatar.replace("80x80", "48x48"),
+                time: "Vừa xong",
+                topic: topicEl.value,
+                content: content,
+                likes: 0,
+                liked: false,
+                commentsOpen: false,
+                comments: [],
+                isNew: true
+            };
+
+            posts.unshift(newPost);
+            if (currentUser.isNewMember) {
+                currentUser.postsCount = String(Number(currentUser.postsCount) + 1);
+                syncCurrentUserUI();
+            }
+            contentEl.value = "";
+            renderFeed(document.getElementById("searchInput").value);
+            showToast("Đã đăng thông tin mới kèm huy hiệu Tích xanh!");
+
+            // Xóa cờ hiệu ứng sau 1 giây
+            setTimeout(() => {
+                newPost.isNew = false;
+            }, 1000);
+        }
+
+        function toggleLike(postId) {
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+            post.liked = !post.liked;
+            post.likes += post.liked ? 1 : -1;
+            renderFeed(document.getElementById("searchInput").value);
+        }
+
+        function toggleComments(postId) {
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+            post.commentsOpen = !post.commentsOpen;
+            renderFeed(document.getElementById("searchInput").value);
+            if (post.commentsOpen) {
+                setTimeout(() => {
+                    const input = document.getElementById(`commentInput-${postId}`);
+                    if (input) input.focus();
+                }, 50);
+            }
+        }
+
+        function addComment(postId) {
+            const input = document.getElementById(`commentInput-${postId}`);
+            if (!input) return;
+            const text = input.value.trim();
+            if (!text) return;
+
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+
+            post.comments.push({
+                author: currentUser.name,
+                text: text
+            });
+            renderFeed(document.getElementById("searchInput").value);
+            showToast("Đã thêm bình luận của bạn!");
+        }
+
+        function sharePost(postId) {
+            const dummyLink = `https://tinxacthuc.vn/post/${postId}`;
+            // Sử dụng execCommand để tương thích tốt trong môi trường iFrame
+            const tempInput = document.createElement("input");
+            tempInput.value = dummyLink;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+
+            showToast("Đã sao chép liên kết bài viết vào bộ nhớ tạm!");
+        }
+
+        function toggleFollow(userId) {
+            const user = suggestedUsers.find(u => u.id === userId);
+            if (!user) return;
+            user.following = !user.following;
+            renderSuggestedAccounts();
+            showToast(user.following ? `Đã theo dõi ${user.name}` : `Đã bỏ theo dõi ${user.name}`);
+            if (currentModalProfileName === user.name) {
+                renderModalFollowButton(user.name);
+            }
+        }
+
+        // --- HỆ THỐNG MODAL BẢNG THÔNG TIN NGƯỜI DÙNG ---
+        let currentModalProfileName = null;
+
+        function getProfileData(name) {
+            if (userProfiles[name]) return userProfiles[name];
+            // Tạo dữ liệu mặc định cho người bình luận chưa có hồ sơ riêng
+            return {
+                name: name,
+                handle: "@" + name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, ""),
+                avatar: `https://placehold.co/80x80/334155/ffffff?text=${encodeURIComponent(name.charAt(0).toUpperCase())}`,
+                banner: "from-slate-600 to-slate-800",
+                bio: "Thành viên đã xác minh danh tính qua dịch vụ Mass trên nền tảng TinXácThực.",
+                joined: "Tham gia từ tháng 4, 2024",
+                postsCount: "42",
+                followersCount: "1.2K",
+                followingCount: "85",
+                following: false
+            };
+        }
+
+        function renderModalFollowButton(name) {
+            const container = document.getElementById("modalFollowContainer");
+            const profile = getProfileData(name);
+            if (profile.isSelf) {
+                container.innerHTML = `<span class="text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-full">Hồ sơ của bạn</span>`;
+                return;
+            }
+            const suggested = suggestedUsers.find(u => u.name === name);
+            const isFollowing = suggested ? suggested.following : !!profile.following;
+            container.innerHTML = `
+                <button onclick="toggleModalFollow('${name}')" 
+                        class="text-xs font-semibold px-4 py-2 rounded-full transition-all shadow-sm ${isFollowing ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-blue-600 text-white hover:bg-blue-700'}">
+                    ${isFollowing ? 'Đang theo dõi' : 'Theo dõi'}
+                </button>
+            `;
+        }
+
+        function toggleModalFollow(name) {
+            const suggested = suggestedUsers.find(u => u.name === name);
+            if (suggested) {
+                toggleFollow(suggested.id);
+            } else {
+                const profile = getProfileData(name);
+                if (!userProfiles[name]) userProfiles[name] = profile;
+                userProfiles[name].following = !userProfiles[name].following;
+                renderModalFollowButton(name);
+                showToast(userProfiles[name].following ? `Đã theo dõi ${name}` : `Đã bỏ theo dõi ${name}`);
+            }
+        }
+
+        function openProfileModal(name) {
+            const profile = getProfileData(name);
+            currentModalProfileName = name;
+
+            document.getElementById("modalBanner").className = `h-24 bg-gradient-to-r ${profile.banner || "from-blue-600 to-sky-500"} relative`;
+            document.getElementById("modalAvatar").src = profile.avatar;
+            document.getElementById("modalAvatar").alt = profile.name;
+            document.getElementById("modalName").textContent = profile.name;
+            document.getElementById("modalHandle").textContent = profile.email ? `${profile.handle} • ${profile.email}` : profile.handle;
+            document.getElementById("modalBio").textContent = profile.bio;
+            document.getElementById("modalJoined").textContent = profile.joined;
+            document.getElementById("modalPosts").textContent = profile.postsCount;
+            document.getElementById("modalFollowers").textContent = profile.followersCount;
+            document.getElementById("modalFollowing").textContent = profile.followingCount;
+
+            const verified = isUserVerified(profile.name);
+            const modalTooltip = document.getElementById("modalVerifiedTooltip");
+            const modalMassBox = document.getElementById("modalMassBadgeBox");
+            const modalVerifyActionBox = document.getElementById("modalVerifyActionBox");
+            const modalBoostProgressBox = document.getElementById("modalBoostProgressBox");
+            const modalBoostPercent = document.getElementById("modalBoostPercent");
+            const modalBoostBar = document.getElementById("modalBoostBar");
+
+            if (modalTooltip) modalTooltip.classList.toggle("hidden", !verified);
+            if (modalMassBox) modalMassBox.classList.toggle("hidden", !verified);
+            if (modalVerifyActionBox) modalVerifyActionBox.classList.toggle("hidden", verified);
+
+            const boostVal = profile.boostPercent || 0;
+            if (modalBoostProgressBox) modalBoostProgressBox.classList.toggle("hidden", boostVal <= 0);
+            if (modalBoostPercent) modalBoostPercent.textContent = `+${boostVal}%`;
+            if (modalBoostBar) modalBoostBar.style.width = `${Math.min(100, boostVal)}%`;
+
+            renderModalFollowButton(name);
+
+            const modal = document.getElementById("profileModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeProfileModal() {
+            const modal = document.getElementById("profileModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            currentModalProfileName = null;
+        }
+
+        function openWelcomeModal() {
+            const modal = document.getElementById("welcomeModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeWelcomeModal() {
+            const modal = document.getElementById("welcomeModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function acceptTerms() {
+            const termsModal = document.getElementById("termsModal");
+            termsModal.classList.add("hidden");
+            termsModal.classList.remove("flex");
+
+            const massModal = document.getElementById("massVerifyModal");
+            massModal.classList.remove("hidden");
+            massModal.classList.add("flex");
+        }
+
+        function openRegisterModal() {
+            const registerModal = document.getElementById("registerModal");
+            registerModal.classList.remove("hidden");
+            registerModal.classList.add("flex");
+
+            setTimeout(() => {
+                const regName = document.getElementById("regName");
+                if (regName) regName.focus();
+            }, 50);
+        }
+
+        function confirmMassVerify() {
+            const massModal = document.getElementById("massVerifyModal");
+            massModal.classList.add("hidden");
+            massModal.classList.remove("flex");
+
+            currentUser.massVerified = true;
+            showToast("Đã kích hoạt Xác minh Mass cho tài khoản của bạn!");
+            openRegisterModal();
+        }
+
+        function skipMassVerify() {
+            const massModal = document.getElementById("massVerifyModal");
+            massModal.classList.add("hidden");
+            massModal.classList.remove("flex");
+
+            currentUser.massVerified = false;
+            syncCurrentUserUI();
+            renderFeed(document.getElementById("searchInput").value);
+
+            const warningModal = document.getElementById("reputationWarningModal");
+            warningModal.classList.remove("hidden");
+            warningModal.classList.add("flex");
+        }
+
+        function backToMassVerify() {
+            const warningModal = document.getElementById("reputationWarningModal");
+            warningModal.classList.add("hidden");
+            warningModal.classList.remove("flex");
+
+            const massModal = document.getElementById("massVerifyModal");
+            massModal.classList.remove("hidden");
+            massModal.classList.add("flex");
+        }
+
+        function proceedAfterWarning() {
+            const warningModal = document.getElementById("reputationWarningModal");
+            warningModal.classList.add("hidden");
+            warningModal.classList.remove("flex");
+
+            openRegisterModal();
+        }
+
+        function isUserVerified(name) {
+            if (name === currentUser.name || name === "Hoàng Anh") {
+                return currentUser.massVerified !== false;
+            }
+            return true;
+        }
+
+        function syncCurrentUserUI() {
+            const avatar48 = currentUser.avatar.replace("80x80", "48x48");
+            const avatar40 = currentUser.avatar.replace("80x80", "40x40");
+            const verified = currentUser.massVerified !== false;
+
+            const headerAvatar = document.getElementById("headerAvatar");
+            const sidebarAvatar = document.getElementById("sidebarAvatar");
+            const composerAvatar = document.getElementById("composerAvatar");
+            const sidebarName = document.getElementById("sidebarName");
+            const sidebarHandle = document.getElementById("sidebarHandle");
+            const sidebarPostsCount = document.getElementById("sidebarPostsCount");
+            const sidebarFollowersCount = document.getElementById("sidebarFollowersCount");
+            const sidebarVerifyBadge = document.getElementById("sidebarVerifyBadge");
+            const sidebarVerifiedTooltip = document.getElementById("sidebarVerifiedTooltip");
+            const postContent = document.getElementById("postContent");
+
+            if (headerAvatar) { headerAvatar.src = avatar40; headerAvatar.alt = currentUser.name; }
+            if (sidebarAvatar) { sidebarAvatar.src = avatar48; sidebarAvatar.alt = currentUser.name; }
+            if (composerAvatar) { composerAvatar.src = avatar48; composerAvatar.alt = currentUser.name; }
+            if (sidebarName) sidebarName.textContent = currentUser.name;
+            if (sidebarHandle) {
+                sidebarHandle.textContent = currentUser.isNewMember
+                    ? `${currentUser.handle} • ${currentUser.email}`
+                    : `${currentUser.handle} • Tran Luu Hoang Anh`;
+            }
+            if (sidebarPostsCount) sidebarPostsCount.textContent = currentUser.postsCount;
+            if (sidebarFollowersCount) sidebarFollowersCount.textContent = currentUser.followersCount;
+            if (sidebarVerifyBadge) sidebarVerifyBadge.classList.toggle("hidden", !verified);
+            if (sidebarVerifiedTooltip) sidebarVerifiedTooltip.classList.toggle("hidden", !verified);
+            if (postContent) {
+                postContent.placeholder = `${currentUser.name} ơi, bạn đang có thông tin xác thực gì muốn chia sẻ?`;
+            }
+        }
+
+        function submitRegistration(event) {
+            event.preventDefault();
+            const nameEl = document.getElementById("regName");
+            const emailEl = document.getElementById("regEmail");
+            const pinEl = document.getElementById("regPin");
+            const errorEl = document.getElementById("regError");
+
+            const name = nameEl.value.trim();
+            const email = emailEl.value.trim();
+            const pin = pinEl.value.trim();
+
+            if (!name) {
+                errorEl.textContent = "Vui lòng nhập tên hiển thị cho trang cá nhân mới.";
+                errorEl.classList.remove("hidden");
+                nameEl.focus();
+                return;
+            }
+
+            if (!/^\d{6}$/.test(pin)) {
+                errorEl.textContent = "Mã PIN phải gồm đúng 6 chữ số.";
+                errorEl.classList.remove("hidden");
+                pinEl.focus();
+                return;
+            }
+
+            errorEl.classList.add("hidden");
+
+            const handleSlug = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "") || "thanhvien";
+            const initials = encodeURIComponent(name.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase() || "TV");
+            const today = new Date().toLocaleDateString("vi-VN", { month: "long", year: "numeric" });
+
+            const newProfile = {
+                name: name,
+                handle: `@${handleSlug}`,
+                email: email,
+                avatar: `https://placehold.co/80x80/0f766e/ffffff?text=${initials}`,
+                banner: "from-teal-600 to-cyan-500",
+                bio: `Trang cá nhân mới của ${name} (${email}). Đã xác thực danh tính qua dịch vụ Mass.`,
+                joined: `Tham gia từ ${today}`,
+                postsCount: "0",
+                followersCount: "0",
+                followingCount: "0",
+                isSelf: true,
+                isNewMember: true,
+                massVerified: currentUser.massVerified !== false
+            };
+
+            currentUser = newProfile;
+            userProfiles[name] = newProfile;
+            syncCurrentUserUI();
+
+            const modal = document.getElementById("registerModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+
+            showToast(`Đã tạo Profile cho ${name}. Vui lòng xác minh Ngày sinh & reCAPTCHA!`);
+            openVerifyModal();
+        }
+
+        function skipRegistration() {
+            const guestAvatar = "https://placehold.co/80x80/cbd5e1/64748b?text=User";
+            const guestProfile = {
+                name: "Chưa có tài khoản",
+                handle: "notfound",
+                email: "",
+                avatar: guestAvatar,
+                banner: "from-slate-400 to-slate-600",
+                bio: "Bạn đã bỏ qua bước đăng ký tài khoản.",
+                joined: "Chế độ khách",
+                postsCount: "0",
+                followersCount: "0",
+                followingCount: "0",
+                isSelf: true,
+                isGuest: true,
+                massVerified: false,
+                boostPercent: 0
+            };
+
+            currentUser = guestProfile;
+            userProfiles["Chưa có tài khoản"] = guestProfile;
+            syncCurrentUserUI();
+            renderFeed(document.getElementById("searchInput").value);
+
+            const modal = document.getElementById("registerModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+
+            showToast("Đã bỏ qua đăng ký. Đang hiển thị hồ sơ notfound.");
+            openProfileModal("Chưa có tài khoản");
+
+            setTimeout(() => {
+                openWelcomeModal();
+            }, 5000);
+        }
+
+        let recaptchaVerified = false;
+        let recaptchaTimer = null;
+
+        function openVerifyModal() {
+            recaptchaVerified = false;
+            clearTimeout(recaptchaTimer);
+            const checkbox = document.getElementById("recaptchaCheckbox");
+            const spinner = document.getElementById("recaptchaSpinner");
+            const shield = document.getElementById("recaptchaShield");
+            const errorEl = document.getElementById("verifyError");
+            if (checkbox) checkbox.checked = false;
+            if (spinner) spinner.classList.add("hidden");
+            if (shield) shield.classList.remove("hidden");
+            if (errorEl) errorEl.classList.add("hidden");
+
+            const modal = document.getElementById("verifyModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            setTimeout(() => {
+                const dob = document.getElementById("verifyDob");
+                if (dob) dob.focus();
+            }, 50);
+        }
+
+        function handleRecaptchaChange(checked) {
+            const spinner = document.getElementById("recaptchaSpinner");
+            const shield = document.getElementById("recaptchaShield");
+            const errorEl = document.getElementById("verifyError");
+            clearTimeout(recaptchaTimer);
+
+            if (!checked) {
+                recaptchaVerified = false;
+                if (spinner) spinner.classList.add("hidden");
+                if (shield) shield.classList.remove("hidden");
+                return;
+            }
+
+            recaptchaVerified = false;
+            if (spinner) spinner.classList.remove("hidden");
+            if (shield) shield.classList.add("hidden");
+            if (errorEl) errorEl.classList.add("hidden");
+
+            recaptchaTimer = setTimeout(() => {
+                recaptchaVerified = true;
+                if (spinner) spinner.classList.add("hidden");
+                if (shield) shield.classList.remove("hidden");
+                showToast("reCAPTCHA đã xác minh bạn không phải Bot!");
+            }, 700);
+        }
+
+        function submitVerification(event) {
+            event.preventDefault();
+            const dobEl = document.getElementById("verifyDob");
+            const errorEl = document.getElementById("verifyError");
+            const dobValue = dobEl.value;
+
+            if (!dobValue) {
+                errorEl.textContent = "Vui lòng chọn ngày sinh để xác minh Profile.";
+                errorEl.classList.remove("hidden");
+                dobEl.focus();
+                return;
+            }
+
+            const birthDate = new Date(dobValue + "T00:00:00");
+            const today = new Date();
+            if (isNaN(birthDate.getTime()) || birthDate > today) {
+                errorEl.textContent = "Ngày sinh không hợp lệ.";
+                errorEl.classList.remove("hidden");
+                dobEl.focus();
+                return;
+            }
+
+            if (!recaptchaVerified) {
+                errorEl.textContent = "Vui lòng tick xác minh reCAPTCHA (tôi không phải là Bot).";
+                errorEl.classList.remove("hidden");
+                return;
+            }
+
+            errorEl.classList.add("hidden");
+            currentUser.dob = dobValue;
+            currentUser.recaptchaVerified = true;
+            if (userProfiles[currentUser.name]) {
+                userProfiles[currentUser.name].dob = dobValue;
+                userProfiles[currentUser.name].recaptchaVerified = true;
+            }
+
+            const modal = document.getElementById("verifyModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+
+            showToast(`Xác minh thành công! Đang mở trang cá nhân của ${currentUser.name}.`);
+            openProfileModal(currentUser.name);
+
+            setTimeout(() => {
+                openWelcomeModal();
+            }, 5000);
+        }
+
+        function openProfileBoostModal() {
+            const modal = document.getElementById("profileBoostModal");
+            if (modal) {
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+            }
+        }
+
+        function closeProfileBoostModal() {
+            const modal = document.getElementById("profileBoostModal");
+            if (modal) {
+                modal.classList.add("hidden");
+                modal.classList.remove("flex");
+            }
+        }
+
+        function applyProfileBoost60() {
+            const targetName = currentModalProfileName || currentUser.name;
+            const profile = getProfileData(targetName);
+            profile.boostPercent = (profile.boostPercent || 0) + 60;
+
+            if (targetName === currentUser.name || targetName === "Hoàng Anh") {
+                currentUser.massVerified = true;
+                currentUser.boostPercent = profile.boostPercent;
+                syncCurrentUserUI();
+            }
+
+            closeProfileBoostModal();
+            openProfileModal(targetName);
+            renderFeed(document.getElementById("searchInput").value);
+            showToast(`Đã xác minh và tăng 60% trên Profile của ${targetName}!`);
+        }
+
+        document.addEventListener("keydown", function(e) {
+            if (e.key === "Escape") {
+                closeProfileBoostModal();
+                closeProfileModal();
+                closeWelcomeModal();
+            }
+        });
+
+        function focusPostComposer() {
+            const composer = document.getElementById("postContent");
+            composer.scrollIntoView({ behavior: "smooth", block: "center" });
+            setTimeout(() => composer.focus(), 300);
+        }
+
+        function setActiveNav(btn, label) {
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('active', 'bg-blue-50', 'text-blue-700', 'font-semibold');
+                el.classList.add('text-slate-600', 'font-medium');
+            });
+            btn.classList.add('active', 'bg-blue-50', 'text-blue-700', 'font-semibold');
+            btn.classList.remove('text-slate-600', 'font-medium');
+            showToast(label);
+        }
+
+        function filterBySearch(keyword) {
+            const searchInput = document.getElementById("searchInput");
+            searchInput.value = keyword;
+            renderFeed(keyword);
+        }
+
+        // Lắng nghe sự kiện tìm kiếm
+        document.getElementById("searchInput").addEventListener("input", function(e) {
+            renderFeed(e.target.value);
+        });
+
+        // --- HỆ THỐNG TOAST THÔNG BÁO ---
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            const msgEl = document.getElementById("toastMessage");
+            msgEl.textContent = message;
+
+            toast.classList.remove("translate-y-20", "opacity-0");
+            toast.classList.add("translate-y-0", "opacity-100");
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove("translate-y-0", "opacity-100");
+                toast.classList.add("translate-y-20", "opacity-0");
+            }, 2600);
+        }
+
+        // Khởi chạy giao diện lần đầu
+        window.onload = function() {
+            renderFeed();
+            renderSuggestedAccounts();
+        };
+    </script>
+</body>
+</html>
